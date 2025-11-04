@@ -1,0 +1,56 @@
+const express = require("express");
+const app = express();
+
+// =======================
+// 1️⃣ Logging Middleware
+// =======================
+app.use((req, res, next) => {
+  const timestamp = new Date().toISOString();
+  console.log(`[${timestamp}] ${req.method} ${req.url}`);
+  next(); // continue to next middleware or route
+});
+
+// =======================
+// 2️⃣ Bearer Token Middleware
+// =======================
+function authenticateToken(req, res, next) {
+  const authHeader = req.headers["authorization"];
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({
+      message: "Authorization header missing or incorrect",
+    });
+  }
+
+  const token = authHeader.split(" ")[1];
+  if (token !== "mysecrettoken") {
+    return res.status(403).json({
+      message: "Invalid token",
+    });
+  }
+
+  next(); // token valid, proceed to route
+}
+
+// =======================
+// 3️⃣ Routes
+// =======================
+
+// Public route (no authentication)
+app.get("/public", (req, res) => {
+  res.status(200).send("This is a public route. No authentication required.");
+});
+
+// Protected route (requires Bearer token)
+app.get("/protected", authenticateToken, (req, res) => {
+  res
+    .status(200)
+    .send("You have accessed a protected route with a valid Bearer token!");
+});
+
+// =======================
+// 4️⃣ Start Server
+// =======================
+app.listen(3000, () => {
+  console.log("✅ Server running at http://localhost:3000");
+});
